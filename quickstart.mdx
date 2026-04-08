@@ -1,80 +1,149 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick Start"
+description: "Generate your first optimal lineup in under 5 minutes."
 ---
 
-## Get started in three steps
+The Rafael RC Lineup Optimizer runs entirely in your browser — no install, no login, no server. Open the file and you're ready to go.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
 
-### Step 1: Set up your local environment
+  <Step title="Open the app">
+    Open `index.html` in any modern browser (Chrome, Firefox, Safari, or Edge). The full optimizer loads instantly — all data and logic run client-side.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    You'll see two input sections: **Step 1 — Who's Available?** and **Step 2 — Opponent Lineup**, followed by the **Generate Optimal Lineup** button.
+  </Step>
 
-### Step 2: Deploy your changes
+  <Step title="Mark who's available">
+    The roster grid shows all 27 players with their dynamic rating, preferred side (Ad / Deuce / Flexible), and 2026 record.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    All players are checked (available) by default. Click any player card to toggle their availability:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    - **Gold border + checkmark** = available
+    - **Dashed border, dimmed** = unavailable
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Use the **Select All** or **Clear** buttons to make bulk changes. For example, start from **Clear** and check in only the players who confirmed they can make the match.
 
-### Step 3: Go live
+    <Note>
+      You need at least 8 available players to enable the **Generate Optimal Lineup** button. The player count indicator below the grid turns red when you fall short.
+    </Note>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    **Viewing a player profile:** Click any player's name (not the card) to open their profile modal. It shows full season stats (2025 and 2026), all recorded partnership records, and player patterns such as preferred side, singles capability, and any avoid flags.
 
-## Next steps
+    For example, clicking **Christina Pham** (3.97) shows her as the team's top singles option, while clicking **Kate McMillan** (3.64) surfaces her undefeated 3-0 record in 2026 and her strong pairing history with Kelly McGeehan.
+  </Step>
 
-Now that you have your docs running, explore these key features:
+  <Step title="Enter the opponent lineup">
+    Switch between two input modes using the toggle at the top of Step 2.
+
+    **Full Scouting (default)**
+
+    Enter opponent names and USTA dynamic ratings for each position:
+
+    - **S1** — their singles 1 player
+    - **S2** — their singles 2 player
+    - **D1** — two players for doubles 1
+    - **D2** — two players for doubles 2
+    - **D3** — two players for doubles 3
+
+    Names are optional; ratings are optional but improve matchup accuracy. The more ratings you provide, the more precisely the optimizer can score each line against the opponent.
+
+    <Tip>
+      Click the link icon (🔗) next to any opponent field to paste a TennisRecord.com profile URL. The optimizer fetches their dynamic rating automatically and fills it in for you — no manual lookup needed.
+    </Tip>
+
+    **Quick mode**
+
+    Click **Quick (No Opponent Info)** in the mode toggle. The optimizer assumes average opponent ratings across all positions:
+
+    - S1 / D1: 3.75
+    - S2 / D2: 3.70
+    - D3: 3.65
+
+    Use Quick mode when you have no scouting info and just want the best internal lineup based on your own roster.
+
+    **Paste Opponent Roster**
+
+    If you have a roster list from a message or email, click **Paste Opponent Roster** and paste it in any format. The parser detects names and ratings automatically. For example:
+
+    ```text
+    Jane Smith 3.80
+    Mary Jones 3.72
+    S1: Alice Brown 3.75
+    D1: Carol Davis 3.68 / Eve Wilson 3.65
+    D2: Fiona Lee 3.62, Grace Kim 3.58
+    ```
+
+    If position labels (S1, D1, etc.) are present, players are placed into those slots. If no labels are found, players are sorted by rating and assigned S1 → S2 → D1 → D2 → D3. TennisRecord.com URLs in the pasted text are fetched automatically.
+  </Step>
+
+  <Step title="Generate the lineup">
+    Click **GENERATE OPTIMAL LINEUP**.
+
+    The optimizer evaluates every valid combination of your available players across all five lines — testing different singles pairings, doubles pairs, and line assignments — then ranks them by total score. It factors in:
+
+    - Each player's dynamic rating vs. the opponent at that position
+    - Partnership win/loss records and trend direction
+    - Preferred side compatibility (Ad + Deuce is optimal)
+    - Win percentage at the 4.0 level
+    - Known avoid pairings (which receive a large score penalty)
+
+    The top five lineups are returned instantly. The page scrolls automatically to the results.
+  </Step>
+
+  <Step title="Read the results">
+    **Match header**
+
+    A confidence percentage appears at the top of the results. This reflects how strong the recommended lineup scores relative to the maximum possible score — not a prediction of the final match score.
+
+    **Line cards**
+
+    Five cards appear for S1, S2, D1, D2, and D3. Each card shows:
+
+    - Your player(s) on the left vs. the opponent on the right
+    - A **color-coded confidence dot**: green = Favorable, amber = Competitive, red = Tough
+    - A **rating edge badge**: shows the rating difference between your side and theirs (e.g., `+0.22 rating edge` or `-0.08 rating gap`)
+    - **Reasoning text**: explains why this pairing was chosen, including partnership records, trend direction, and side fit. For example: *"Klein + Wear — 5-1 (83%) — Strong, includes 6-1,6-1 blowout in 2026. Trending up. Side fit: excellent (Ad + Deuce)."*
+
+    **Alternative lineups**
+
+    Up to three alternative arrangements (Options 2–4) appear below the primary recommendation, each showing how many points below the top score they fall. Each card lists the full S1/S2/D1/D2/D3 assignment by player name. Use these to compare trade-offs — for instance, if you want to see how the lineup looks with a different doubles pairing.
+
+    **Warnings**
+
+    Risk flags appear automatically when the recommended lineup includes:
+
+    - A player with a poor recent win percentage
+    - A doubles pair with a known avoid record
+
+    <Warning>
+      Angela Liu (3.36) has a 1-8 record without Jennifer Rice as her partner at 4.0. If Liu appears in the lineup without Rice, a red warning fires. The optimizer also flags the McGeehan + Klein avoid pair (0-2 together, "cannot close matches") and the McGeehan + Volpi pairing (0-1, style mismatch).
+    </Warning>
+
+    Positive notes also appear — for example, an undefeated partnership or a pair trending upward will show a green confirmation card.
+  </Step>
+
+  <Step title="Save or print the lineup">
+    Once you've chosen a lineup, you have two options:
+
+    - **Save Lineup** — click the **Save / Print Lineup** button at the bottom of the results to open your browser's print dialog. The print stylesheet automatically hides the input form and shows only the results, so you get a clean one-page lineup card.
+    - **Copy as text** — use your browser's built-in share or copy tools if you want to paste the lineup into a message or email.
+  </Step>
+
+</Steps>
+
+## What's next
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Roster management" icon="users" href="/features/roster-management">
+    Add players, update win/loss records, and manage the active roster before each match.
+  </Card>
+  <Card title="Partnerships" icon="handshake" href="/features/partnerships">
+    Record doubles pair history and let the optimizer factor in proven chemistry.
+  </Card>
+  <Card title="Opponent scouting" icon="magnifying-glass" href="/features/opponent-scouting">
+    Get the most out of Full Scouting mode with TennisRecord URL lookups.
+  </Card>
+  <Card title="How the optimizer works" icon="trophy" href="/features/lineup-optimizer">
+    Understand the scoring algorithm and how to interpret confidence scores.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

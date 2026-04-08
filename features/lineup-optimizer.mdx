@@ -1,0 +1,138 @@
+---
+title: "Lineup optimizer"
+description: "Understand how the optimizer scores and selects the best lineup for each match."
+keywords: ["optimizer", "algorithm", "scoring", "lineup", "singles", "doubles", "partnership", "confidence"]
+---
+
+Click **Generate Optimal Lineup** to run the optimizer. It evaluates a large number of possible lineup combinations and surfaces the highest-scoring arrangement of your available players.
+
+## What it optimizes
+
+The optimizer assigns players to five lines:
+
+- **S1** — Singles 1 (your strongest singles player)
+- **S2** — Singles 2
+- **D1** — Doubles 1 (two players)
+- **D2** — Doubles 2 (two players)
+- **D3** — Doubles 3 (two players)
+
+That means 2 players go to singles and 6 players go to doubles (3 pairs). The algorithm tries different combinations of singles players, doubles groupings, partner pairings within each group, and assignments of pairs to D1/D2/D3 lines. Each combination is scored and all results are ranked by total score.
+
+<Note>
+The optimizer requires at least **8 available players** to run. Of those, at least **2 must be marked singles-capable** (i.e., their Primary Line is set to Singles or Both). The Generate button is disabled until this threshold is met.
+</Note>
+
+## Scoring components
+
+The total score for a lineup is the sum of scores across all five lines. Each line has its own scoring function.
+
+### Singles scoring
+
+The `scoreSingles` function evaluates how well a player is expected to perform in a singles line against a specific opponent:
+
+| Component | Formula | Notes |
+|---|---|---|
+| Base score | `player.singlesScore` | Pre-computed per player |
+| Rating edge | `(player.rating − oppRating) × 40` | Positive when your player is higher-rated |
+| Win% bonus | `player.winPct40 × 15` | Based on estimated 4.0 win percentage |
+| Pavia penalty | `−50` | Applied only to Meredith Pavia |
+
+Example base singles scores from the roster:
+
+| Player | `singlesScore` |
+|---|---|
+| Christina Pham | 67 |
+| Hayley Burner | 65 |
+| Ashley Hellyer | 55 |
+| Sarah Finley | 53 |
+| Petra Jacobson | 52 |
+| Amanda Forst | 52 |
+
+### Partnership (doubles) scoring
+
+The `scorePartnership` function scores a pair of players for any doubles line, independent of the opponent:
+
+| Component | Formula | Notes |
+|---|---|---|
+| Partnership win% | `win% × 50` | Based on recorded history |
+| Sample size bonus | `min(total matches, 8) × 3` | Capped at 8 matches |
+| Trending up | `+12` | Applied when trend is "up" |
+| Trending down | `−8` | Applied when trend is "down" |
+| Avoid pair | `−120` | Hard penalty — effectively eliminates the pair |
+| Ad + Deuce sides | `+18` | Best side compatibility |
+| One flexible player | `+12` | Good side compatibility |
+| Same preferred side | `−5` | Suboptimal side fit |
+| Combined rating | `((r1 + r2) / 2 − 3.5) × 30` | Rewards higher-rated pairs |
+| Combined win% | `((w1 + w2) / 2) × 20` | Rewards individually winning players |
+| Pavia penalty | `−60` | Applied when Meredith Pavia is in the pair |
+
+<Warning>
+The **avoid pair** penalty of −120 is large enough to effectively remove avoided pairings from contention. The optimizer may still technically include them if no valid alternative exists, but a warning will appear in the results. See [Partnerships](/features/partnerships) for the full list of avoid pairs.
+</Warning>
+
+### Doubles vs. opponent scoring
+
+The `scoreDoublesVsOpp` function extends the partnership score with an opponent-aware adjustment:
+
+| Component | Formula |
+|---|---|
+| Base | `scorePartnership(id1, id2)` |
+| Rating edge vs. opponent | `(teamAvg − oppAvgRating) × 35` |
+
+The `teamAvg` is the average rating of your two players; `oppAvgRating` is the average rating of the two opponent players at that line. Facing a stronger opponent reduces your team's score for that line.
+
+## Result cards
+
+After generating, the results section shows:
+
+**Overall confidence bar** — a 25–95% bar at the top of the results. Calculated as `min(95, max(25, round((total / 500) × 100 + 20)))` where `500` is the assumed maximum possible score. It reflects the relative strength of the recommended lineup, not a win probability.
+
+**Per-line confidence indicator** — each line card has a colored dot and label. The thresholds differ slightly between singles and doubles lines:
+
+| Line type | Green (Favorable) | Amber (Competitive) | Red (Tough) |
+|---|---|---|---|
+| Singles (S1, S2) | confPct ≥ 65 | 45 ≤ confPct < 65 | confPct < 45 |
+| Doubles (D1, D2, D3) | confPct ≥ 62 | 42 ≤ confPct < 62 | confPct < 42 |
+
+The confidence percentage itself is computed from the rating edge, win percentage, and (for doubles) the partnership win rate. It does not represent a match-win probability.
+
+**Rating edge badge** — shown above the matchup on each line card:
+
+| Badge | Condition |
+|---|---|
+| Green (`+X.XX rating edge`) | Your player/team is rated higher |
+| Amber (`Even matchup`) | Ratings within 0.05 of each other |
+| Red (`−X.XX rating gap`) | Opponent is rated higher |
+
+**Reasoning text** — each line card includes a one- or two-sentence summary: the player's 2026 record, partnership history (with inline W-L badge), trend direction, and side fit assessment.
+
+**Partnership record badge** — when a doubles pair has recorded history, an inline gold badge shows their W-L record (e.g., `5-1 (83%)`) within the reasoning text.
+
+## Alternative lineups
+
+Up to three alternative lineups (Options 2–4) are shown below the primary recommendation, ranked by total score. Each alternative card shows:
+
+- Option number and point difference from the top lineup (e.g., `-12 pts`)
+- Singles assignments (S1, S2) by full name and doubles pairs (D1, D2, D3) by last name
+
+Alternatives are useful when the top lineup has a known concern (such as an avoided pair or a player in poor form) that the scoring algorithm may not fully penalize.
+
+<Note>
+Clicking an alternative card currently displays a prompt reminding you to tap **Generate** again. Alternative lineups are shown for comparison only — re-generating with different availability selections is the way to explore different arrangements.
+</Note>
+
+## Warnings panel
+
+The optimizer automatically generates a warnings section below the line cards. Warnings cover:
+
+| Warning level | Condition |
+|---|---|
+| Red | Meredith Pavia placed anywhere in the lineup |
+| Red | An avoided pair is placed together |
+| Red | Angela Liu is paired with anyone other than Jennifer Rice |
+| Amber | Angela Liu is in the lineup without Jennifer Rice |
+| Amber | Hayley Burner is placed in doubles (singles specialist) |
+| Green | A pair is undefeated together |
+| Green | A partnership is trending upward |
+
+Red warnings indicate high-risk placements that should be reconsidered. Green notices confirm favorable signals the algorithm detected.

@@ -1,0 +1,219 @@
+---
+title: "Updating player records"
+description: "Run the weekly Python script to sync live USTA ratings and win/loss records from TennisRecord.com."
+---
+
+## What it does
+
+The `update_records.py` script scrapes TennisRecord.com for each player, then patches `index.html` in-place with fresh data:
+
+- Dynamic USTA ratings (Estimated Dynamic Rating)
+- 2025 and 2026 Adult W/L records
+- Recomputed `winPct40` values
+- Performance tags (Hot, Caution, Trending Up)
+- Singles reasoning text for Burner and Pavia
+- Partnership trending values recalculated from W/L ratios
+
+## Prerequisites
+
+- Python 3.7+
+- `requests` and `beautifulsoup4` (auto-installed on first run)
+- Internet access to TennisRecord.com
+
+## Running the script
+
+<Warning>
+Do not run the script while `index.html` is open in an editor. The script edits the file in place and will overwrite any unsaved changes.
+</Warning>
+
+```bash
+python update_records.py
+```
+
+<Note>
+Missing packages (`requests` and `beautifulsoup4`) are installed automatically on first run. No manual `pip install` step is required.
+</Note>
+
+The script outputs a line per player as it fetches:
+
+```
+Fetching pham...
+  Rating: 3.97  |  2025: 15-9  |  2026: 3-3
+Fetching hoffman...
+  Rating: 3.91  |  2025: 10-5  |  2026: 5-1
+...
+Updated: 27 players
+Pushed to GitHub.
+```
+
+## Scheduling (weekly)
+
+The script is designed to run every Friday. On macOS/Linux, add a cron job:
+
+```bash
+# Run every Friday at 8 AM
+0 8 * * 5 /usr/bin/python3 /path/to/update_records.py
+```
+
+On Windows, use Task Scheduler to run `python update_records.py` weekly.
+
+## Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the `tennnis-lineup1` repo to your local machine so the script can find and write `index.html` in the same directory.
+  </Step>
+  <Step title="Verify Python 3.7+">
+    Run `python3 --version` to confirm you have a compatible Python version. The script uses f-strings and `subprocess.run`, which require Python 3.7+.
+  </Step>
+  <Step title="Run the script once manually">
+    Run `python update_records.py` from the repo directory. Dependencies install automatically on first run. Verify that each player line prints a rating and record.
+  </Step>
+  <Step title="Schedule weekly runs">
+    Add the cron entry (macOS/Linux) or Task Scheduler job (Windows) so the script runs every Friday before match day.
+  </Step>
+</Steps>
+
+## What gets updated in index.html
+
+### `update_rating(path, player_id, new_rating)`
+
+Patches the `rating` field for a player in the JavaScript data block using a regex targeted to that player's `id`:
+
+```python
+def update_rating(path, player_id, new_rating):
+    """Update the rating field for a player in index.html."""
+    with open(path, "r", encoding="utf-8") as f:
+        html = f.read()
+    pattern = re.compile(r'(id:"' + re.escape(player_id) + r'", name:"[^"]+", rating:)([\d.]+)')
+    new_html, count = pattern.subn(rf'\g<1>{new_rating}', html)
+    if count == 0:
+        return False
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(new_html)
+    return True
+```
+
+### `update_html(path, player_id, r25, r26)`
+
+Patches the `record25` and `record26` `w`/`l`/`note` fields within the player's data block. It scopes the match to the player's block boundary (up to the next `id:"..."`) to avoid cross-player edits:
+
+```python
+def update_html(path, player_id, r25, r26):
+    """Replace record25 and record26 for a player in index.html."""
+    ...
+    # Replace record25 values
+    segment = re.sub(
+        r'(record25:\{)w:\d+,l:\d+,note:"[^"]*"(\})',
+        rf'\g<1>w:{w25},l:{l25},note:"{note25}"\2',
+        segment,
+    )
+    # Replace record26 values
+    segment = re.sub(
+        r'(record26:\{)w:\d+,l:\d+,note:"[^"]*"(\})',
+        rf'\g<1>w:{w26},l:{l26},note:"{note26}"\2',
+        segment,
+    )
+```
+
+### `update_winpct40(path, player_id, w25, l25, w26, l26)`
+
+Recalculates `winPct40` as `(w25 + w26) / (total25 + total26)` and writes the rounded two-decimal value back:
+
+```python
+def update_winpct40(path, player_id, w25, l25, w26, l26):
+    """Recalculate and update winPct40 from fresh record totals."""
+    total = w25 + l25 + w26 + l26
+    pct = round((w25 + w26) / total, 2) if total > 0 else 0.0
+    ...
+    pattern = re.compile(
+        r'(id:"' + re.escape(player_id) + r'".*?winPct40:)([\d.]+)',
+        re.DOTALL,
+    )
+    new_html, count = pattern.subn(rf'\g<1>{pct}', html, count=1)
+```
+
+### `update_tags(path, player_id, new_tags)`
+
+Replaces the `tags:[...]` array for a player. Permanent tags (`Captain`, `Singles Specialist`, `Breakout`, `Pair w/ Rice Only`) are always preserved; performance tags (`Hot`, `Caution`, `Trending Up`) are recalculated from current records:
+
+```python
+def update_tags(path, player_id, new_tags):
+    """Update the tags array for a player in index.html."""
+    ...
+    tags_js = "[" + ",".join(f'"{t}"' for t in new_tags) + "]"
+    segment = re.sub(r'tags:\[[^\]]*\]', f'tags:{tags_js}', segment)
+```
+
+The tag computation happens in `compute_tags()`, which reads from `PERMANENT_TAGS` before appending performance tags:
+
+```python
+PERMANENT_TAGS = {
+    "pham":       [],
+    "hoffman":    ["Captain"],
+    "burner":     ["Singles Specialist"],
+    "mcmillan":   ["Breakout"],
+    "liu":        ["Pair w/ Rice Only"],
+}
+```
+
+### `update_partnership_trending(path)`
+
+Scans all partnership objects in the file and recalculates the `trending` field from the W/L ratio:
+
+```python
+def update_partnership_trending(path):
+    """Recalculate trending field for each partnership based on W/L ratio."""
+    def trending_from_record(w, l):
+        total = w + l
+        if total == 0:
+            return "neutral"
+        pct = w / total
+        if pct >= 0.65:
+            return "up"
+        elif pct <= 0.40:
+            return "down"
+        return "stable"
+```
+
+### `update_singles_reasoning(path, ...)`
+
+Updates the reasoning text shown for Burner and Pavia in the results cards using fresh 2026 record data. For Burner, a `Caution` variant is shown when 2026 win% drops below 35% with 5+ matches:
+
+```python
+def update_singles_reasoning(path, w25, l25, w26, l26):
+    """Dynamically update Burner and Pavia's hardcoded singles reasoning text."""
+    ...
+    if pct26b < 35 and total26b >= 5:
+        burner_text = (
+            f'<strong>Singles specialist.</strong> Strong 2025 ({w25}-{l25}, {pct25b}%). '
+            f'<strong style="color:var(--red)">Caution: {w26}-{l26} in 2026</strong> '
+            f'— significant drop in form. Monitor closely before placing.'
+        )
+    else:
+        burner_text = (
+            f'<strong>Singles specialist.</strong> '
+            f'2025: {w25}-{l25} ({pct25b}%). '
+            f'2026: {w26}-{l26} ({pct26b}%).'
+        )
+```
+
+Pavia's reasoning is computed from her current `record25` and `record26` values read directly from `index.html`, so it stays accurate even without re-fetching from TennisRecord.com.
+
+## Tag logic
+
+| Tag | Condition |
+|-----|-----------|
+| Hot | 2026 win% ≥ 70% with ≥ 3 matches |
+| Caution | 2026 win% ≤ 30% with ≥ 3 matches |
+| Trending Up | 2026 win% 55–69% with ≥ 4 matches AND better than 2025 by > 5% |
+
+## Git auto-commit
+
+After updating all players, the script stages and pushes `index.html` with a timestamped commit message:
+
+```
+Auto-update records, ratings, highlights & partnerships 2026-04-08 (27 players)
+```
+
+If there are no changes to commit, git prints "nothing to commit" and the script exits cleanly without an error.

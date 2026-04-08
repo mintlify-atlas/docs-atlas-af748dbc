@@ -1,0 +1,48 @@
+---
+title: "Rafael RC Lineup Optimizer"
+description: "Generate optimal tennis match lineups for the Rafael RC 4.0 Women's team using player ratings, partnership history, and opponent scouting data."
+---
+
+The **Rafael RC Lineup Optimizer** is a browser-based tool that takes the guesswork out of building your match-day lineup. Tell it who's available, enter the opponent's ratings, and it evaluates thousands of possible combinations to recommend the best singles and doubles assignments for your team.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="bolt" href="/quickstart">
+    Open the app, select available players, and generate your first lineup in minutes.
+  </Card>
+  <Card title="Roster Management" icon="users" href="/features/roster-management">
+    View, check in, and add players to the active roster before each match.
+  </Card>
+  <Card title="Opponent Scouting" icon="magnifying-glass" href="/features/opponent-scouting">
+    Enter opponent names and ratings — or paste their full roster — to get tailored matchups.
+  </Card>
+  <Card title="Partnerships" icon="handshake" href="/features/partnerships">
+    Track doubles pair win/loss records and let the optimizer factor in proven chemistry.
+  </Card>
+</CardGroup>
+
+## How it works
+
+The optimizer scores every possible lineup combination across three criteria:
+
+1. **Singles placement** — matches each singles player against the opponent's S1/S2 based on dynamic rating and historical win percentage.
+2. **Doubles pairing** — evaluates partner chemistry, side preference (Ad vs. Deuce), and combined rating vs. opponent doubles pairs.
+3. **Partnership history** — boosts pairings with winning records and trending form; penalizes known avoid pairs.
+
+The highest-scoring lineup is presented first, with alternative lineups ranked below it so you can explore trade-offs.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Lineup Optimizer" icon="trophy" href="/features/lineup-optimizer">
+    See how the scoring algorithm works and how to interpret results.
+  </Card>
+  <Card title="Updating Records" icon="rotate" href="/maintenance/updating-records">
+    Run the weekly Python script to sync live USTA ratings from TennisRecord.com.
+  </Card>
+  <Card title="Data Model" icon="database" href="/maintenance/data-model">
+    Understand the player and partnership data structures that power the optimizer.
+  </Card>
+  <Card title="Opponent Scouting" icon="binoculars" href="/features/opponent-scouting">
+    Use Full Scouting or Quick mode depending on what you know about the other team.
+  </Card>
+</CardGroup>

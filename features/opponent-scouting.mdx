@@ -1,0 +1,95 @@
+---
+title: "Opponent scouting"
+description: "Enter opponent lineup data to get precisely matched recommendations."
+keywords: ["opponent", "scouting", "ratings", "lineup", "TennisRecord", "paste roster"]
+---
+
+Step 2 of the optimizer lets you describe the opponent's lineup. The more accurate the opponent data, the more tailored the recommendation will be. You can enter full details, use assumed averages, or paste a free-text roster.
+
+## Scouting modes
+
+A toggle at the top of Step 2 switches between two modes.
+
+<Tabs>
+  <Tab title="Full Scouting">
+    The full scouting form shows five line sections: S1, S2, D1, D2, and D3.
+
+    For each line you can enter:
+    - **Name** — opponent player's name (optional)
+    - **Rating** — opponent player's dynamic NTRP rating (optional)
+    - **TennisRecord URL** — to auto-fetch name and rating (optional)
+
+    All fields are optional. You can enter only ratings, only names, or a combination. Any field left blank falls back to assumed average ratings.
+
+    <Note>
+    Leaving a rating field blank defaults to: S1 = 3.75, S2 = 3.70, D1 avg = 3.75, D2 avg = 3.70, D3 avg = 3.65. These are the same values used in Quick mode.
+    </Note>
+  </Tab>
+  <Tab title="Quick mode">
+    Quick mode skips the scouting form entirely. The optimizer uses assumed average opponent ratings for all five lines:
+
+    | Line | Assumed rating |
+    |---|---|
+    | S1 | 3.75 |
+    | S2 | 3.70 |
+    | D1 (avg per player) | 3.75 |
+    | D2 (avg per player) | 3.70 |
+    | D3 (avg per player) | 3.65 |
+
+    Use Quick mode when you have no opponent information and want a fast recommendation based purely on your team's internal scores and partnership data.
+  </Tab>
+</Tabs>
+
+## Full scouting form
+
+The form has five sections, one per line. Doubles lines (D1, D2, D3) have two player rows each — P1 and P2.
+
+| Section | Players | Fields per player |
+|---|---|---|
+| S1 — Singles 1 | 1 | Name, Rating, URL |
+| S2 — Singles 2 | 1 | Name, Rating, URL |
+| D1 — Doubles 1 | 2 (P1, P2) | Name, Rating, URL |
+| D2 — Doubles 2 | 2 (P1, P2) | Name, Rating, URL |
+| D3 — Doubles 3 | 2 (P1, P2) | Name, Rating, URL |
+
+## TennisRecord URL lookup
+
+Each player position has a 🔗 button next to it.
+
+<Tip>
+Click the 🔗 button to expand a URL input for that position. Paste a TennisRecord.com profile URL (e.g., `https://www.tennisrecord.com/adult/profile.aspx?playername=...`) and the tool will fetch the player's name and dynamic rating automatically and fill in the corresponding fields.
+</Tip>
+
+The 🔗 button turns gold when a URL has been entered for that position, giving you a quick visual indicator of which positions have been looked up.
+
+## Paste opponent roster
+
+Click **Paste Opponent Roster** to open a text area that accepts any free-text format. The `fillFromPaste` parser detects player names and ratings from the pasted content and distributes them to the correct line fields.
+
+Supported input formats:
+
+```text
+Jane Smith 3.80
+Mary Jones 3.72
+S1: Alice Brown 3.75
+D1: Carol Davis 3.68 / Eve Wilson 3.65
+D2: Fiona Lee 3.62, Grace Kim 3.58
+```
+
+The parser handles:
+- Plain `Name Rating` lines (assigned by rating order, highest to S1)
+- Position-labeled lines with `S1:`, `S2:`, `D1:`, `D2:`, `D3:` prefixes
+- Slash or comma-separated doubles pairs on the same line
+- TennisRecord URLs mixed in with text (fetched automatically)
+
+After clicking **Fill Lineup**, the form switches to Full Scouting mode and closes the paste panel. You can then review and edit the filled values before generating.
+
+## How opponent ratings affect the optimizer
+
+Opponent ratings directly influence the score the optimizer assigns to each of your line placements.
+
+**Singles** (`scoreSingles`): the optimizer adds `(your player's rating − opponent rating) × 40` to the singles score. A higher opponent rating reduces your player's expected score for that line.
+
+**Doubles** (`scoreDoublesVsOpp`): the optimizer starts from the partnership score and adds `(your team's average rating − opponent team's average rating) × 35`. Stronger opponent pairs lower the score for your team at that line.
+
+When the optimizer evaluates hundreds of combinations, it places your strongest pairings against the toughest opponent lines — but only when it has accurate opponent data to compare against. Entering real ratings produces more differentiated recommendations than relying on Quick mode defaults.

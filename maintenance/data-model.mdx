@@ -1,0 +1,179 @@
+---
+title: "Data model"
+description: "Player and partnership data structures that power the optimizer."
+---
+
+## Player object
+
+Every player in `BASE_ROSTER` follows this shape:
+
+```javascript
+{
+  id: "pham",                    // unique string key
+  name: "Christina Pham",        // display name
+  rating: 3.97,                  // USTA dynamic rating
+  side: "both",                  // "ad" | "deuce" | "both"
+  line: "singles",               // "singles" | "doubles" | "both"
+  singlesCapable: true,          // eligible for S1/S2
+  captain: false,                // captain badge
+  record25: { w: 15, l: 9, note: "W 3.5+4.0" },
+  record26: { w: 3, l: 3, note: "W 3.5+4.0" },
+  winPct40: 0.6,                 // combined win % across 3.5+4.0
+  tags: [],                      // ["Hot", "Caution", "Captain", etc.]
+  singlesScore: 67               // pre-computed singles strength score
+}
+```
+
+### Field reference
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `string` | Unique lowercase key used throughout the optimizer and script (e.g. `"pham"`, `"hoffman"`). |
+| `name` | `string` | Full display name shown in the UI. |
+| `rating` | `number` | USTA Estimated Dynamic Rating. Updated weekly by `update_records.py`. |
+| `side` | `"ad" \| "deuce" \| "both"` | Preferred court side. `"both"` means the player is flexible. |
+| `line` | `"singles" \| "doubles" \| "both"` | Primary line assignment. Controls whether the optimizer considers the player for S1/S2. |
+| `singlesCapable` | `boolean` | `true` if the player can be placed in singles. Derived from `line === "singles"` or `line === "both"`. |
+| `captain` | `boolean` | `true` for the team captain. Adds a Captain badge in the UI. |
+| `record25` | `{ w, l, note }` | 2025 Adult Women's 3.5+4.0 win/loss record and source note. |
+| `record26` | `{ w, l, note }` | 2026 Adult Women's 3.5+4.0 win/loss record and source note. |
+| `winPct40` | `number` | Combined win percentage across 2025 and 2026 (`(w25 + w26) / total`). Ranges from `0.0` to `1.0`. Recalculated by `update_winpct40()`. |
+| `tags` | `string[]` | Performance and role badges. Permanent tags: `"Captain"`, `"Singles Specialist"`, `"Breakout"`, `"Pair w/ Rice Only"`. Performance tags: `"Hot"`, `"Caution"`, `"Trending Up"`. |
+| `singlesScore` | `number` | Pre-computed integer score used to rank singles candidates. Higher is stronger. See the [singlesScore values](#singlesscore-values) table below. |
+
+### Example players from BASE_ROSTER
+
+```javascript
+{ id:"pham", name:"Christina Pham", rating:3.97, side:"both", line:"singles",
+  singlesCapable:true, captain:false,
+  record25:{w:15,l:9,note:"W 3.5+4.0"}, record26:{w:3,l:3,note:"W 3.5+4.0"},
+  winPct40:0.6, tags:[], singlesScore:67 },
+
+{ id:"hoffman", name:"Sarah Hoffman", rating:3.91, side:"ad", line:"doubles",
+  singlesCapable:false, captain:true,
+  record25:{w:10,l:5,note:"W 3.5+4.0"}, record26:{w:5,l:1,note:"W 3.5+4.0"},
+  winPct40:0.71, tags:["Captain","Hot"], singlesScore:35 },
+
+{ id:"burner", name:"Hayley Burner", rating:3.67, side:"deuce", line:"singles",
+  singlesCapable:true, captain:false,
+  record25:{w:34,l:11,note:"W 3.5+4.0"}, record26:{w:2,l:18,note:"W 3.5+4.0"},
+  winPct40:0.55, tags:["Singles Specialist","Caution"], singlesScore:65 },
+
+{ id:"liu", name:"Angela Liu", rating:3.36, side:"deuce", line:"doubles",
+  singlesCapable:false, captain:false,
+  record25:{w:4,l:7,note:"W 3.5+4.0"}, record26:{w:1,l:3,note:"W 3.5+4.0"},
+  winPct40:0.33, tags:["Pair w/ Rice Only","Caution"], singlesScore:10 },
+```
+
+---
+
+## Partnership object
+
+Known pairings are stored in `BASE_PARTNERSHIPS`:
+
+```javascript
+{
+  p: ["mcmillan", "mcgeehan"],   // [playerIdA, playerIdB]
+  w: 2,                          // wins together
+  l: 0,                          // losses together
+  note: "Dominant wins (6-4,6-1 & 6-4,6-1)",  // display note
+  trending: "up",                // "up" | "down" | "stable" | "neutral"
+  estimated: false,              // true = no real match data
+  custom: false                  // true = user-added via UI
+}
+```
+
+### Field reference
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `p` | `[string, string]` | Player ID pair. Order does not affect optimizer behavior. |
+| `w` | `number` | Wins recorded together. |
+| `l` | `number` | Losses recorded together. |
+| `note` | `string` | Free-text note shown in the UI (e.g. score lines, context). |
+| `trending` | `"up" \| "down" \| "stable" \| "neutral"` | Recalculated by `update_partnership_trending()`: `"up"` ≥ 65% win rate, `"down"` ≤ 40%, `"neutral"` when `w + l === 0`. |
+| `estimated` | `boolean` | `true` when no real match data exists — partnership is excluded from the player profile modal history. |
+| `custom` | `boolean` | `true` for partnerships added through the UI. Stored in `localStorage` and can be deleted from the Partnerships panel. |
+
+### Example partnerships from BASE_PARTNERSHIPS
+
+```javascript
+{ p:["mcmillan","mcgeehan"], w:2, l:0, note:"Dominant wins (6-4,6-1 & 6-4,6-1)", trending:"up" },
+{ p:["klein","wear"], w:5, l:1, note:"Strong — includes 6-1,6-1 blowout in 2026", trending:"up" },
+{ p:["volpi","klein"], w:2, l:2, note:"Won last 2 after 0-2 start", trending:"stable" },
+{ p:["hoffman","wear"], w:0, l:0, note:"Complementary styles, untested", trending:"neutral", estimated:true },
+```
+
+---
+
+## Avoid object
+
+The `AVOID` array records pairings the optimizer actively discourages:
+
+```javascript
+{
+  p: ["mcgeehan", "klein"],      // [playerIdA, playerIdB] or [id, "*"]
+  w: 0, l: 2,
+  reason: "Cannot close matches together",
+  except: ["rice"]               // optional: IDs exempt from the wildcard
+}
+```
+
+### Field reference
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `p` | `[string, string]` | Player ID pair. Use `"*"` as the second element to mark a player as problematic with anyone except those listed in `except`. |
+| `w` | `number` | Wins recorded together (usually 0 for avoids). |
+| `l` | `number` | Losses recorded together. |
+| `reason` | `string` | Human-readable explanation shown in the player profile modal. |
+| `except` | `string[]` | Optional. IDs exempt from a wildcard avoid rule. For example, `liu` has a `"*"` avoid with an `except: ["rice"]`, meaning Liu should only be paired with Rice. |
+
+### Avoid entries in the AVOID array
+
+```javascript
+const AVOID = [
+  { p:["mcgeehan","klein"], w:0, l:2, reason:"Cannot close matches together" },
+  { p:["mcgeehan","volpi"], w:0, l:1, reason:"Lost 02/08, style mismatch" },
+  { p:["liu","*"], w:1, l:8, reason:"1-8 without Rice at 4.0", except:["rice"] },
+];
+```
+
+---
+
+## singlesScore values
+
+`singlesScore` is a pre-computed integer used to rank players eligible for S1 and S2. Only players with `singlesCapable: true` are considered.
+
+| Player | Rating | singlesScore |
+|--------|--------|-------------|
+| Christina Pham | 3.97 | 67 |
+| Hayley Burner | 3.67 | 65 |
+| Ashley Hellyer | 3.47 | 55 |
+| Sarah Finley | 3.23 | 53 |
+| Petra Jacobson | 3.33 | 52 |
+| Amanda Forst | 3.09 | 52 |
+| Michelle Nardone | 3.09 | 43 |
+| Sarah Alba | 3.08 | 40 |
+| Meredith Pavia | 3.40 | 20 |
+
+For players added through the UI, `singlesScore` is estimated at runtime:
+
+```javascript
+const singlesScore = singlesCapable
+  ? Math.round(20 + rating * 10 + winpct * 20)
+  : Math.round(10 + rating * 5);
+```
+
+---
+
+## localStorage keys
+
+The optimizer persists user additions across sessions using two keys:
+
+| Key | Contents |
+|-----|----------|
+| `rrc_added_players` | Array of custom player objects added via the "Add Player" panel. Same shape as `BASE_ROSTER` entries, with `added: true`. |
+| `rrc_custom_partnerships` | Array of custom partnership objects added via the Partnerships panel, with `custom: true`. |
+
+On load, `loadRoster()` merges `BASE_ROSTER` with `rrc_added_players`, filtering out any saved entry whose `id` or `name` matches an existing base player. Similarly, `loadPartnerships()` appends `rrc_custom_partnerships` to `BASE_PARTNERSHIPS`.

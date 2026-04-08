@@ -1,0 +1,98 @@
+---
+title: "Partnerships"
+description: "Track doubles partner chemistry and let the optimizer reward proven pairings."
+keywords: ["partnerships", "doubles", "partner", "chemistry", "history", "avoid", "trend"]
+---
+
+A partnership is a recorded win/loss history for a specific doubles pair. The optimizer uses this data to score pairs higher when they have winning records together, and lower for losing records, negative trends, or explicitly avoided pairings.
+
+## How partnerships affect scoring
+
+When the optimizer evaluates a pair for a doubles line, the `scorePartnership` function checks whether a partnership record exists for those two players. If it does:
+
+- Win percentage contributes up to **50 points** (`win% × 50`)
+- Sample size adds up to **24 more points** (`min(matches, 8) × 3`)
+- Trend adds or subtracts: **+12** for trending up, **−8** for trending down
+
+A pair with no recorded history scores zero from the partnership component but can still score well from side compatibility, ratings, and win percentage.
+
+## Built-in partnerships
+
+Ten partnerships are pre-loaded with historical match data:
+
+| Pair | Record | Win% | Note | Trend |
+|---|---|---|---|---|
+| McMillan + McGeehan | 2-0 | 100% | Dominant wins (6-4,6-1 & 6-4,6-1) | ↑ Up |
+| Hoffman + Klein | 2-0 | 100% | Excellent chemistry, untested in 2026 | ↑ Up |
+| Klein + Wear | 5-1 | 83% | Strong — includes 6-1,6-1 blowout in 2026 | ↑ Up |
+| Wear + Anderson | 6-2 | 75% | Proven chemistry over 8 matches | ↑ Up |
+| Volpi + Wear | 5-2 | 71% | Reliable across both levels | ↑ Up |
+| Hoffman + McMillan | 1-0 | 100% | New pairing — gutsy 7-6,7-5 win | ↑ Up |
+| Rice + Liu | 4-3 | 57% | Declining from 3-1 to 4-3 combined | → Stable |
+| Volpi + Klein | 2-2 | 50% | Won last 2 after 0-2 start | → Stable |
+| Hoffman + McGeehan | 5-5 | 50% | Inconsistent — 50%, ceiling at 3.85 opp | → Stable |
+| Hoffman + Wear | 0-0 | — | Complementary styles, untested | Estimated |
+
+The Hoffman + Wear entry is marked as estimated — it carries no win/loss data and is excluded from partnership history in the player profile modal.
+
+## Avoid pairs
+
+Three pairings are hard-coded as avoids. They receive a **−120 penalty** in the scoring algorithm, which is large enough to effectively eliminate them from the recommended lineup under normal circumstances.
+
+<Warning>
+Avoid pairs are never safe to place together. If the optimizer surfaces an avoided pair (which can happen when no other valid combination exists), a red warning will appear in the results. Always review warnings before submitting a lineup.
+</Warning>
+
+| Pair | Record | Reason |
+|---|---|---|
+| McGeehan + Klein | 0-2 | Cannot close matches together |
+| McGeehan + Volpi | 0-1 | Lost 02/08, style mismatch |
+| Liu + anyone except Rice | 1-8 | 1-8 without Rice at the 4.0 level |
+
+The Liu restriction uses a wildcard rule: Liu is avoided with any partner except Jennifer Rice. The optimizer also generates a separate amber warning if Liu is in the lineup at all without Rice, and a red warning if she is paired with a non-Rice partner in doubles.
+
+## Adding a custom partnership
+
+Click the **Partnerships** button (next to "+ Add Player") to open the partnerships panel.
+
+<Steps>
+  <Step title="Select the two players">
+    Use the **Player A** and **Player B** dropdowns. All current roster members are listed with their ratings.
+  </Step>
+  <Step title="Enter the record">
+    Fill in **Wins Together** and **Losses Together**. Both cannot be zero — you need at least one result to save a record.
+  </Step>
+  <Step title="Set the trend">
+    Choose **Stable**, **Trending Up**, or **Trending Down** from the Trend dropdown.
+  </Step>
+  <Step title="Add optional notes">
+    Enter a short note (e.g., "Strong 2026 start, won 6-3,6-2"). This appears in the player profile modal and the results reasoning text.
+  </Step>
+  <Step title="Save">
+    Click **Save Partnership**. The entry is saved immediately and listed under "All Partnerships" in the panel.
+
+    If a built-in partnership already exists for the same pair, you will be prompted to confirm the override. The built-in entry is removed and replaced with your custom data.
+  </Step>
+</Steps>
+
+<Note>
+Custom partnerships are saved to `localStorage` under the key `rrc_custom_partnerships` and persist across browser sessions. They override built-in partnerships for the same pair.
+</Note>
+
+## Removing a custom partnership
+
+Each custom partnership in the panel list has an **×** button. Click it to delete the custom entry.
+
+Built-in partnerships cannot be deleted. If you want to effectively override a built-in entry without adding a custom record, you can add a custom entry with the same pair — the custom version takes precedence in the scoring algorithm.
+
+## Trend scoring reference
+
+| Trend | Score adjustment |
+|---|---|
+| Trending Up | +12 |
+| Stable | 0 |
+| Trending Down | −8 |
+
+## Partnership records in results
+
+When the optimizer places a pair in a doubles line, the reasoning text in that line's result card includes an inline gold badge showing the pair's W-L record and win percentage (e.g., **5-1 (83%)**). If the pair has no recorded history, the reasoning reads "No partnership history on record."

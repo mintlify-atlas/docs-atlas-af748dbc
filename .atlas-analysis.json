@@ -1,0 +1,63 @@
+{
+  "projectType": "saas",
+  "projectName": "Rafael RC Lineup Optimizer",
+  "projectDescription": "A browser-based tennis lineup optimizer for the Rafael RC 4.0 Women's team that generates optimal match lineups by analyzing player ratings, partnership history, and opponent scouting data.",
+  "theme": "almond",
+  "primaryColor": "#C8A951",
+  "lightColor": "#D4B96A",
+  "darkColor": "#0B1A2E",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/roster-management",
+              "features/opponent-scouting",
+              "features/lineup-optimizer",
+              "features/partnerships"
+            ]
+          },
+          {
+            "group": "Maintenance",
+            "pages": [
+              "maintenance/updating-records",
+              "maintenance/data-model"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Automated lineup optimization scoring singles and doubles assignments against opponent data",
+    "Partnership history tracking with win/loss records and trend indicators",
+    "Player roster management with dynamic USTA ratings from TennisRecord.com",
+    "Opponent scouting form supporting full lineup entry or quick no-scouting mode",
+    "Paste-to-parse opponent roster detection for names and ratings in any format",
+    "Player profile modal showing season records, partnership history, and placement patterns",
+    "Automatic weekly record sync via Python script scraping TennisRecord.com",
+    "localStorage persistence for custom players and partnerships across sessions",
+    "Print-friendly results layout for bringing lineups to the court"
+  ],
+  "publicApiSurface": [
+    "optimize() — runs the lineup optimization algorithm and renders results",
+    "scorePartnership(id1, id2) — scores a doubles pair using history, side compatibility, and ratings",
+    "scoreSingles(playerId, oppRating) — scores a singles placement against an opponent",
+    "scoreDoublesVsOpp(id1, id2, oppAvgRating) — scores a doubles pair against opponent average rating",
+    "saveNewPlayer() — adds a custom player to the roster and persists to localStorage",
+    "savePartnership() — records a custom partnership win/loss record",
+    "lookupAddPlayerUrl() — fetches player name and rating from a TennisRecord.com URL",
+    "fillFromPaste() — parses a pasted opponent roster text block into lineup fields",
+    "update_records.py main() — scrapes TennisRecord.com and auto-updates index.html records"
+  ]
+}

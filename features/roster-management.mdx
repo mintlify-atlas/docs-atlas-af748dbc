@@ -1,0 +1,115 @@
+---
+title: "Roster management"
+description: "View player profiles, mark availability, and add new players to the roster."
+keywords: ["roster", "players", "availability", "profile", "add player", "lineup"]
+---
+
+The roster grid is the starting point for every lineup decision. Before generating a recommendation, mark which players are available for the match, review individual profiles, and add any players not yet in the base roster.
+
+## The roster grid
+
+The roster displays all 27 players as individual cards in a two-column grid. Each card shows:
+
+- **Name** — clickable to open the player profile modal
+- **Dynamic rating badge** — navy background, gold text (e.g., `3.97`)
+- **Side tag** — Ad (blue), Deuce (green), or Flex (purple)
+- **2026 record** — wins, losses, and win percentage for the current season
+- **Status tags** — context badges pulled from the player data
+
+Real examples from the roster:
+
+| Player | Rating | Side | 2026 Record | Tags |
+|---|---|---|---|---|
+| Christina Pham | 3.97 | Flex | 3-3 (50%) | Singles |
+| Sarah Hoffman | 3.91 | Ad | 5-1 (83%) | Captain, Hot |
+| Kate McMillan | 3.64 | Deuce | 3-0 (100%) | Hot, Breakout |
+| Hayley Burner | 3.67 | Deuce | 2-18 (10%) | Singles Specialist, Caution |
+| Meredith Pavia | 3.40 | Deuce | 2-6 (25%) | Caution |
+
+### Player tag reference
+
+| Tag | Meaning |
+|---|---|
+| **Hot** | Strong current-season form (≥70% win rate in 2026 with ≥3 matches) |
+| **Caution** | Poor or concerning record — treat placement carefully |
+| **Captain** | Team captain |
+| **Singles Specialist** | Designated singles player; may underperform in doubles |
+| **Breakout** | New or significantly improved performance this season |
+| **Trending Up** | Recent results are improving relative to overall record |
+| **Added** | Player was added manually and saved to local storage |
+
+## Toggling availability
+
+Click any player card to toggle their availability for the match.
+
+- **Gold border, gold background** — player is available (included in optimization)
+- **Dashed border, dimmed** — player is unavailable (excluded from optimization)
+
+The footer below the grid shows the current count of available players and whether you have enough to generate a lineup. You need **at least 8 available players** to enable the Generate button. The optimizer also requires at least 2 singles-capable players in the available pool to fill S1 and S2.
+
+Use the **Select All** and **Clear** buttons to bulk-toggle availability before fine-tuning individual selections.
+
+## Player profile modal
+
+Hover over any player name to reveal the ⓘ icon. Click the name to open the full profile modal.
+
+The modal reads from the `ROSTER` and `PARTNERSHIPS` arrays and displays:
+
+**Season records** (Women's 3.5+4.0 only):
+
+| Stat | Description |
+|---|---|
+| 2026 W-L (%) | Current season record and win percentage |
+| 2025 W-L (%) | Prior season record and win percentage |
+| Career W% | Combined win percentage across both seasons |
+
+**Partnership history** — each known doubles partner with:
+- Win-loss record
+- Notes (e.g., "Strong — includes 6-1,6-1 blowout in 2026")
+- Trend arrow (↑ trending up, ↓ trending down, → stable)
+
+**Player patterns** — automatically generated insights including:
+- Hot or struggling form based on 2026 results
+- Side preference (Ad-side specialist, Deuce-side specialist, Flexible)
+- Singles capability and singles score
+- Rating context (top-rated anchor, lower-rated — pair with stronger partner)
+- Avoid notices for hard-restricted pairings
+
+## Adding a new player
+
+Click **+ Add Player** to expand the add-player panel.
+
+<Steps>
+  <Step title="Optional: auto-fill from TennisRecord">
+    Paste a TennisRecord.com profile URL into the URL field and click **Lookup**. The tool fetches the player's name and dynamic rating automatically, filling the corresponding fields below.
+  </Step>
+  <Step title="Enter player details">
+    Fill in the required fields:
+
+    | Field | Description |
+    |---|---|
+    | First Name | Player's first name |
+    | Last Name | Player's last name |
+    | Dynamic Rating | Current NTRP dynamic rating (e.g., `3.70`) |
+    | Preferred Side | Ad, Deuce, or Flexible |
+    | Primary Line | Doubles, Singles, or Both |
+    | 4.0 Win % (estimate) | Estimated win percentage at the 4.0 level (e.g., `50` for 50%) |
+    | 2026 Wins | Number of wins so far this season |
+    | 2026 Losses | Number of losses so far this season |
+  </Step>
+  <Step title="Save the player">
+    Click **ADD TO ROSTER**. The player is added to the grid immediately and marked with an **Added** badge.
+  </Step>
+</Steps>
+
+<Note>
+Added players are saved to `localStorage` under the key `rrc_added_players` and persist across browser sessions. They will be available every time you open the optimizer on the same device.
+</Note>
+
+## Removing a player
+
+Players you added manually show an **×** button in the top-right corner of their card. Click it and confirm to remove the player from the roster.
+
+When a player is removed, any custom partnerships involving them are also deleted from local storage.
+
+Base roster players (the 27 pre-loaded players) cannot be removed.
